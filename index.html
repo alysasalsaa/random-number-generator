@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Random Number Generator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: #0f172a;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 24px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    header { text-align: center; }
+    header h1 { font-size: 1.5rem; font-weight: 700; }
+    header p  { font-size: 0.8rem; color: #94a3b8; margin-top: 0.25rem; }
+
+    /* Result display */
+    .result-box {
+      background: #0f172a;
+      border: 1.5px solid #334155;
+      border-radius: 16px;
+      padding: 1.75rem 1rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+
+    .result-box.flash { border-color: #6366f1; }
+
+    .result-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #475569;
+      margin-bottom: 0.5rem;
+    }
+
+    .result-number {
+      font-size: 3.5rem;
+      font-weight: 900;
+      font-family: 'Courier New', monospace;
+      color: #a5b4fc;
+      line-height: 1;
+      min-height: 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.15s;
+      word-break: break-all;
+    }
+
+    .result-number.rolling {
+      animation: roll 0.4s steps(8);
+    }
+
+    @keyframes roll {
+      0%   { opacity: 0.3; }
+      100% { opacity: 1; }
+    }
+
+    /* Range inputs */
+    .range-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 0.4rem; }
+
+    label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+    }
+
+    input[type="number"] {
+      background: #0f172a;
+      border: 1.5px solid #334155;
+      border-radius: 10px;
+      color: #f8fafc;
+      font-size: 1rem;
+      padding: 0.6rem 0.75rem;
+      text-align: center;
+      outline: none;
+      font-family: 'Courier New', monospace;
+      font-weight: 700;
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+    input[type="number"]:focus { border-color: #6366f1; }
+    input[type="number"].error { border-color: #ef4444; }
+
+    /* Options */
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .option-label {
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+
+    .option-sub {
+      font-size: 0.7rem;
+      color: #475569;
+    }
+
+    /* Toggle switch */
+    .toggle {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .toggle input { opacity: 0; width: 0; height: 0; }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: #334155;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      left: 3px; top: 3px;
+      transition: transform 0.2s;
+    }
+
+    .toggle input:checked + .toggle-slider { background: #6366f1; }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+    /* Decimal places */
+    .decimal-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .decimal-label { font-size: 0.78rem; color: #94a3b8; }
+
+    .decimal-btns { display: flex; gap: 4px; }
+
+    .dp-btn {
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      border: 1.5px solid #334155;
+      background: #1e293b;
+      color: #94a3b8;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.12s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .dp-btn:hover   { background: #273549; color: #f8fafc; }
+    .dp-btn.active  { background: #6366f1; border-color: #6366f1; color: #fff; }
+
+    /* Error */
+    .err-msg {
+      font-size: 0.75rem;
+      color: #ef4444;
+      min-height: 1rem;
+      text-align: center;
+    }
+
+    /* Generate button */
+    .btn-generate {
+      width: 100%;
+      background: #6366f1;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 0.85rem;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s, transform 0.08s;
+      letter-spacing: 0.02em;
+    }
+    .btn-generate:hover  { opacity: 0.88; }
+    .btn-generate:active { transform: scale(0.97); }
+
+    /* History */
+    .history-wrap { display: flex; flex-direction: column; gap: 0.5rem; }
+
+    .history-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #475569;
+    }
+
+    .history-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 28px;
+    }
+
+    .history-chip {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 2px 10px;
+      font-size: 0.78rem;
+      font-family: monospace;
+      font-weight: 600;
+      color: #94a3b8;
+      animation: popIn 0.2s ease;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.8); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .history-empty { font-size: 0.75rem; color: #334155; }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <header>
+    <h1>🎲 Random Number</h1>
+    <p>Generate a random number within your defined range</p>
+  </header>
+
+  <!-- Result -->
+  <div class="result-box" id="result-box">
+    <div class="result-label">Generated Number</div>
+    <div class="result-number" id="result-number">—</div>
+  </div>
+
+  <!-- Min / Max -->
+  <div class="range-row">
+    <div class="field">
+      <label>Minimum</label>
+      <input type="number" id="inp-min" value="1" />
+    </div>
+    <div class="field">
+      <label>Maximum</label>
+      <input type="number" id="inp-max" value="100" />
+    </div>
+  </div>
+
+  <!-- Options -->
+  <div class="options">
+    <!-- Negative values -->
+    <div class="option-row">
+      <div>
+        <div class="option-label">Allow negative values</div>
+        <div class="option-sub">Extends range to negative numbers</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="opt-negative" onchange="toggleNegative()" />
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <!-- Decimal numbers -->
+    <div class="option-row">
+      <div>
+        <div class="option-label">Decimal numbers</div>
+        <div class="option-sub">Include decimal precision</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="opt-decimal" onchange="toggleDecimal()" />
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <!-- Decimal places -->
+    <div class="decimal-row" id="decimal-places-row" style="display:none;">
+      <span class="decimal-label">Decimal places:</span>
+      <div class="decimal-btns" id="decimal-btns">
+        <button class="dp-btn active" data-dp="1" onclick="setDP(this)">1</button>
+        <button class="dp-btn"        data-dp="2" onclick="setDP(this)">2</button>
+        <button class="dp-btn"        data-dp="3" onclick="setDP(this)">3</button>
+        <button class="dp-btn"        data-dp="4" onclick="setDP(this)">4</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="err-msg" id="err-msg"></div>
+
+  <button class="btn-generate" onclick="generate()">Generate →</button>
+
+  <!-- History -->
+  <div class="history-wrap">
+    <div class="history-label">Last generated</div>
+    <div class="history-chips" id="history-chips">
+      <span class="history-empty">No numbers yet</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let decimalPlaces = 1;
+  let history = [];
+
+  function toggleNegative() {
+    const checked = document.getElementById('opt-negative').checked;
+    const minEl   = document.getElementById('inp-min');
+    const maxEl   = document.getElementById('inp-max');
+    if (checked) {
+      if (parseFloat(minEl.value) > 0) minEl.value = -100;
+    } else {
+      if (parseFloat(minEl.value) < 0) minEl.value = 1;
+      if (parseFloat(maxEl.value) < 0) maxEl.value = 100;
+    }
+  }
+
+  function toggleDecimal() {
+    const checked = document.getElementById('opt-decimal').checked;
+    document.getElementById('decimal-places-row').style.display = checked ? 'flex' : 'none';
+  }
+
+  function setDP(btn) {
+    decimalPlaces = parseInt(btn.dataset.dp);
+    document.querySelectorAll('.dp-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function generate() {
+    const minEl  = document.getElementById('inp-min');
+    const maxEl  = document.getElementById('inp-max');
+    const errEl  = document.getElementById('err-msg');
+    const resEl  = document.getElementById('result-number');
+    const boxEl  = document.getElementById('result-box');
+
+    const min = parseFloat(minEl.value);
+    const max = parseFloat(maxEl.value);
+
+    // Validate
+    minEl.classList.remove('error');
+    maxEl.classList.remove('error');
+    errEl.textContent = '';
+
+    if (isNaN(min)) { minEl.classList.add('error'); errEl.textContent = 'Minimum must be a valid number.'; return; }
+    if (isNaN(max)) { maxEl.classList.add('error'); errEl.textContent = 'Maximum must be a valid number.'; return; }
+    if (min >= max) {
+      minEl.classList.add('error');
+      maxEl.classList.add('error');
+      errEl.textContent = 'Minimum must be less than Maximum.';
+      return;
+    }
+
+    const useDecimal = document.getElementById('opt-decimal').checked;
+    let result;
+
+    if (useDecimal) {
+      result = (Math.random() * (max - min) + min).toFixed(decimalPlaces);
+      result = parseFloat(result);
+    } else {
+      result = Math.floor(Math.random() * (max - min + 1)) + Math.ceil(min);
+    }
+
+    // Animate
+    resEl.classList.remove('rolling');
+    void resEl.offsetWidth; // reflow
+    resEl.classList.add('rolling');
+    resEl.textContent = result;
+
+    boxEl.classList.add('flash');
+    setTimeout(() => boxEl.classList.remove('flash'), 300);
+
+    // History (keep last 8)
+    history.unshift(result);
+    if (history.length > 8) history.pop();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const wrap = document.getElementById('history-chips');
+    if (history.length === 0) {
+      wrap.innerHTML = '<span class="history-empty">No numbers yet</span>';
+      return;
+    }
+    wrap.innerHTML = '';
+    history.forEach(n => {
+      const chip = document.createElement('span');
+      chip.className = 'history-chip';
+      chip.textContent = n;
+      wrap.appendChild(chip);
+    });
+  }
+
+  // Enter key
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') generate();
+  });
+</script>
+</body>
+</html>
